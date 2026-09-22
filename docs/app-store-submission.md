@@ -26,24 +26,23 @@ Version under submission: **1.5.0 (build 9)**, minimum iOS 16.
 > ID — its testers do **not** carry over and must be re-invited under the
 > new app record.
 
-> **PREREQUISITE — do this before submitting, or Apple will reject on
-> Guideline 5.1.1(i):** the Privacy Policy URL below now points at the
-> shared org repo, `Ash-Survival-AI/Ash`, not a personal namespace. The
-> old host (`raccoononion.github.io`) is dead — a personal GitHub Pages
-> custom domain on a collaborator's account captures the entire
-> `raccoononion.github.io` namespace and 301-redirects it to a page that
-> 404s, and that cannot be fixed by enabling Pages on the old repo. Before
-> submitting:
+> **PREREQUISITE — DONE, verified live:** the Privacy Policy URL below
+> points at the shared org repo, `Ash-Survival-AI/Ash`, not a personal
+> namespace. The old host (`raccoononion.github.io`) is dead — a personal
+> GitHub Pages custom domain on a collaborator's account captures the
+> entire `raccoononion.github.io` namespace and 301-redirects it to a page
+> that 404s, and that could not be fixed by enabling Pages on the old
+> repo. Instead:
 >
-> 1. On `Ash-Survival-AI/Ash`, enable **Settings → Pages → Source: Deploy
->    from a branch, Branch: `main`, folder `/docs`**.
-> 2. Confirm `docs/privacy-policy.html` is present on that repo's `main`
->    branch.
-> 3. Verify the live URL before entering it in App Store Connect:
+> 1. `Ash-Survival-AI/Ash` has **Settings → Pages → Source: Deploy from a
+>    branch, Branch: `main`, folder `/docs`** enabled.
+> 2. `docs/privacy-policy.html` is present on that repo's `main` branch.
+> 3. The live URL has been verified and returns a bare `200`:
 >    ```
 >    curl -sIL https://ash-survival-ai.github.io/Ash/privacy-policy.html | grep -i '^HTTP'
 >    ```
->    This must return a bare `200` with **no** `301` hop. Note the capital
+>    Re-run this command before every submission as a re-check — it must
+>    keep returning a bare `200` with **no** `301` hop. Note the capital
 >    `A` in `/Ash/` — GitHub Pages project-site paths are case-sensitive,
 >    and `/ash/` (lowercase) 404s.
 
@@ -53,66 +52,54 @@ Version under submission: **1.5.0 (build 9)**, minimum iOS 16.
 
 | Field | Value |
 |---|---|
-| Name | `Ash: Survival AI` |
+| Name | `Ash: Local Survival AI` |
 | Subtitle | `Offline AI survival guide` |
 | Primary category | `Reference` |
 | Secondary category | `Utilities` |
 | Privacy Policy URL | `https://ash-survival-ai.github.io/Ash/privacy-policy.html` |
-| Support URL | `https://github.com/RaccoonOnion/ash/issues` |
-| Marketing URL | `https://github.com/RaccoonOnion/ash` |
+| Support URL | `https://github.com/Ash-Survival-AI/Ash/issues` |
+| Marketing URL | `https://github.com/Ash-Survival-AI/Ash` |
 
 Note: the on-device app icon / home screen name (`CFBundleDisplayName`) stays
 `Ash` — that is a separate field from the App Store listing `Name` above and
 must **not** be changed to match it.
 
+> **NOTE — set the ASC Version field to `1.5.0`.** App Store Connect
+> defaults a brand-new app record's Version field to `1.0`. This build's
+> `CFBundleShortVersionString` is `1.5.0` (see the header above); if the
+> ASC Version field is left at `1.0` it will not match the uploaded
+> build's version string, and the build becomes unselectable in the
+> version's "Build" picker. Set App Information → the version selector
+> (or the version page's Version field) to `1.5.0` before selecting the
+> build.
+
 ---
 
 ## Description
 
-Ash is an offline survival assistant that runs its AI model entirely on your
-iPhone. Ask a question by typing, speaking, or pointing your camera at
-something, and Ash answers using 56 built-in emergency-response knowledge
-packs covering first aid, severe bleeding, CPR, hypothermia, flash floods,
-and dozens of other field situations — with inline citations you can tap to
-read the exact source passage.
+Paste the entire block below as-is into the ASC Description field. Each
+paragraph is a single unwrapped line; the blank lines are the paragraph
+breaks App Store Connect honors. Length verified in Step 2: **2,417
+bytes / 2,399 characters, well under the 4,000-character limit.**
 
-Once the model is downloaded, Ash needs no signal for typed or camera
-questions. Turn on Airplane Mode and it keeps working: no cell service, no
-Wi-Fi, no cloud calls for chat, image, or knowledge-pack lookups. Voice is
-the one exception — Apple's Speech Recognition may need network access to
-transcribe speech if you haven't downloaded an on-device language pack, so
-type or use the camera to test fully offline. This makes it a genuinely
-useful companion in the backcountry, during a power outage, or anywhere
-else connectivity can't be assumed. Note: Ash does require an internet
-connection once, on first launch, to download its AI model — see below.
+```
+Ash is an offline survival assistant that runs its AI model entirely on your iPhone. Ask a question by typing, speaking, or pointing your camera at something, and Ash answers using 56 built-in emergency-response knowledge packs covering first aid, severe bleeding, CPR, hypothermia, flash floods, and dozens of other field situations — with inline citations you can tap to read the exact source passage.
+
+Once the model is downloaded, Ash needs no signal for typed or camera questions. Turn on Airplane Mode and it keeps working: no cell service, no Wi-Fi, no cloud calls for chat, image, or knowledge-pack lookups. Voice is the one exception — Apple's Speech Recognition may need network access to transcribe speech if you haven't downloaded an on-device language pack, so type or use the camera to test fully offline. This makes it a genuinely useful companion in the backcountry, during a power outage, or anywhere else connectivity can't be assumed. Note: Ash does require an internet connection once, on first launch, to download its AI model — see below.
 
 Three ways to ask:
-- **Type** — full chat with markdown formatting and tappable citations.
-- **Camera** — point at a plant, an animal track, a medication label, or a
-  wound, and ask what you're looking at.
-- **Voice** — hold to talk in the composer, or open Live Voice Mode for a
-  full hands-free, spoken back-and-forth.
+- Type — full chat with markdown formatting and tappable citations.
+- Camera — point at a plant, an animal track, a medication label, or a wound, and ask what you're looking at.
+- Voice — hold to talk in the composer, or open Live Voice Mode for a full hands-free, spoken back-and-forth.
 
-On first launch, Ash downloads its AI model — about 1.4 GB for the
-recommended default (Gemma 4 E2B), or about 3.7 GB if you choose the larger,
-higher-quality E4B variant — over Wi-Fi. This takes roughly 10-15 minutes on
-a typical home connection and only happens once. A progress screen shows
-you exactly how it's going.
+On first launch, Ash downloads its AI model — about 1.4 GB for the recommended default (Gemma 4 E2B), or about 3.7 GB if you choose the larger, higher-quality E4B variant — over Wi-Fi. This takes roughly 10-15 minutes on a typical home connection and only happens once. A progress screen shows you exactly how it's going.
 
-Text, image, and chat processing all happen on the model running on your
-device — your conversations, photos, and questions are never sent to us,
-and there are no accounts, no logins, and no analytics. Voice input uses
-Apple's Speech Recognition to turn what you say into text; depending on
-your device and language settings, Apple may process some of that speech
-on Apple's own servers under Apple's privacy policy, but Ash itself never
-receives or stores your audio.
+Text, image, and chat processing all happen on the model running on your device — your conversations, photos, and questions are never sent to us, and there are no accounts, no logins, and no analytics. Voice input uses Apple's Speech Recognition to turn what you say into text; depending on your device and language settings, Apple may process some of that speech on Apple's own servers under Apple's privacy policy, but Ash itself never receives or stores your audio.
 
-Ash is not a substitute for professional medical care or emergency
-services. In a life-threatening emergency, contact local emergency
-services.
+Ash is not a substitute for professional medical care or emergency services. In a life-threatening emergency, contact local emergency services.
 
-Uses a specialized Gemma model for AI-powered features. Gemma is a
-trademark of Google LLC.
+Uses a specialized Gemma model for AI-powered features. Gemma is a trademark of Google LLC.
+```
 
 ---
 
@@ -142,59 +129,36 @@ on-device" claim.
 
 ## What's New (version 1.5.0)
 
+Paste as-is. Length verified in Step 2: **572 bytes / 572 characters.**
+
 ```
 Ash's first App Store release.
 
-- Offline, on-device survival assistant: type, speak, or use the camera to ask
-  questions and get answers grounded in 56 built-in emergency-response
-  knowledge packs, with tappable citations.
+- Offline, on-device survival assistant: type, speak, or use the camera to ask questions and get answers grounded in 56 built-in emergency-response knowledge packs, with tappable citations.
 - Live Voice Mode for full hands-free conversations.
-- A safety disclaimer is now shown on first launch and stays available in
-  Settings under "Safety & limitations."
+- A safety disclaimer is now shown on first launch and stays available in Settings under "Safety & limitations."
 - Corrected the microphone permission description for accuracy.
-- Privacy policy published; no accounts, no analytics, no data leaves your
-  device except the one-time AI model download.
+- Privacy policy published; no accounts, no analytics, no data leaves your device except the one-time AI model download.
 ```
 
 ---
 
 ## App Review Notes
 
+Paste as-is. Length verified in Step 2: **2,094 bytes / 2,086 characters**
+(there is no published ASC character limit on this field, but it is well
+under the 4,000-character Description/What's-New cap for reference).
+
 ```
-Ash runs its AI model entirely on-device. On first launch the app downloads
-the model from Hugging Face — approximately 1.4 GB for the default "Gemma 4
-E2B" variant (about 3.7 GB if the larger "E4B" variant is selected instead).
-On a fast Wi-Fi connection the E2B download takes roughly 10-15 minutes, and
-the app shows a progress screen with a live ETA throughout. PLEASE USE WI-FI
-AND ALLOW THE DOWNLOAD TO FINISH BEFORE TESTING — on a throttled or cellular
-connection this can take much longer, and an incomplete download is not a
-malfunction. The app is fully functional offline afterwards; you can enable
-Airplane Mode after the download completes to verify no network calls are
-made for chat, camera, or knowledge-pack features.
+Ash runs its AI model entirely on-device. On first launch the app downloads the model from Hugging Face — approximately 1.4 GB for the default "Gemma 4 E2B" variant (about 3.7 GB if the larger "E4B" variant is selected instead). On a fast Wi-Fi connection the E2B download takes roughly 10-15 minutes, and the app shows a progress screen with a live ETA throughout. PLEASE USE WI-FI AND ALLOW THE DOWNLOAD TO FINISH BEFORE TESTING — on a throttled or cellular connection this can take much longer, and an incomplete download is not a malfunction. The app is fully functional offline afterwards; you can enable Airplane Mode after the download completes to verify no network calls are made for chat, camera, or knowledge-pack features.
 
-No account or login is required. There is no demo account to provide
-because the app has no accounts, no sign-in, and no server-side backend at
-all — all AI inference and data storage happen locally on the device.
+No account or login is required. There is no demo account to provide because the app has no accounts, no sign-in, and no server-side backend at all — all AI inference and data storage happen locally on the device.
 
-Camera, microphone, photo library, and speech recognition permissions are
-all optional. The app is fully usable by typing alone; each permission is
-requested only at the point of use (e.g., tapping the camera button), never
-up front.
+Camera, microphone, photo library, and speech recognition permissions are all optional. The app is fully usable by typing alone; each permission is requested only at the point of use (e.g., tapping the camera button), never up front.
 
-A safety disclaimer is presented on first launch and must be acknowledged
-before the app can be used. It remains available afterwards in Settings
-under "Safety & limitations." Settings also has a "Privacy policy" row that
-opens our privacy policy in the browser; there is no separate in-app privacy
-summary screen.
+A safety disclaimer is presented on first launch and must be acknowledged before the app can be used. It remains available afterwards in Settings under "Safety & limitations." Settings also has a "Privacy policy" row that opens our privacy policy in the browser; there is no separate in-app privacy summary screen.
 
-One accuracy note for the reviewer: voice input is transcribed using
-Apple's Speech Recognition framework. Depending on the reviewer's device and
-installed language packs, iOS may route some speech-to-text processing to
-Apple's own servers rather than performing it fully on-device — this is
-standard iOS behavior for the Speech framework, not something Ash controls
-or opts into. Ash itself never transmits audio, conversations, images, or
-any other user content to our own servers; the only outbound app traffic is
-the one-time model (and knowledge-pack) download from Hugging Face.
+One accuracy note for the reviewer: voice input is transcribed using Apple's Speech Recognition framework. Depending on the reviewer's device and installed language packs, iOS may route some speech-to-text processing to Apple's own servers rather than performing it fully on-device — this is standard iOS behavior for the Speech framework, not something Ash controls or opts into. Ash itself never transmits audio, conversations, images, or any other user content to our own servers; the only outbound app traffic is the one-time model (and knowledge-pack) download from Hugging Face.
 ```
 
 ---
@@ -300,28 +264,73 @@ is on-device.
 
 ---
 
-## Step 2: Length verification (real `wc -c` output)
+## Step 2: Length verification (real `wc -c` / `wc -m` output)
+
+`wc -c` counts bytes; `wc -m` counts characters. Apple's limits are in
+characters, and several fields below contain em dashes (`—`, 3 bytes each
+in UTF-8 but 1 character), so byte and character counts differ — both are
+recorded where they diverge.
 
 ```
 $ printf '%s' "Offline AI survival guide" | wc -c
       25
+$ printf '%s' "Offline AI survival guide" | wc -m
+      25
 ```
-Subtitle: 25 / 30 — OK.
+Subtitle: **25 / 30** characters — OK.
 
 ```
 $ printf '%s' "survival,offline,first aid,wilderness,emergency,AI,assistant,preparedness,camping,no signal" | wc -c
       91
+$ printf '%s' "survival,offline,first aid,wilderness,emergency,AI,assistant,preparedness,camping,no signal" | wc -m
+      91
 ```
-Keywords: 91 / 100 — OK.
+Keywords: **91 / 100** characters — OK.
 
 ```
 $ printf '%s' "Offline survival AI: first-aid guidance, ID, and voice chat. AI runs on-device. First launch needs Wi-Fi for a ~1.4 GB model. Not a substitute for emergency services." | wc -c
      166
+$ printf '%s' "Offline survival AI: first-aid guidance, ID, and voice chat. AI runs on-device. First launch needs Wi-Fi for a ~1.4 GB model. Not a substitute for emergency services." | wc -m
+     166
 ```
-Promotional text: 166 / 170 — OK.
+Promotional text: **166 / 170** characters — OK. (No em dashes in this
+string, so bytes and characters match.)
 
-All three fields verified within Apple's limits on the exact strings that
-appear in the sections above (not on earlier drafts). Two earlier
+```
+$ printf '%s' "$(cat description.txt)" | wc -c
+    2417
+$ printf '%s' "$(cat description.txt)" | wc -m
+    2399
+```
+Description: **2,417 bytes / 2,399 characters, out of 4,000** — OK. The
+18-byte gap over the character count comes from 9 em dashes in the flattened
+text (each is 1 character but 3 bytes in UTF-8).
+
+```
+$ printf '%s' "$(cat whatsnew.txt)" | wc -c
+     572
+$ printf '%s' "$(cat whatsnew.txt)" | wc -m
+     572
+```
+What's New: **572 / 4,000** characters — OK. No em dashes in this field, so
+bytes and characters match.
+
+```
+$ printf '%s' "$(cat reviewnotes.txt)" | wc -c
+    2094
+$ printf '%s' "$(cat reviewnotes.txt)" | wc -m
+    2086
+```
+App Review Notes: **2,094 bytes / 2,086 characters** — Apple publishes no
+hard limit for this field, but it's recorded for completeness and is well
+under the 4,000-character Description/What's-New cap. The 8-byte gap comes
+from 4 em dashes.
+
+All fields above were measured on the exact flattened strings that appear
+in the fenced blocks in the sections above (not on earlier drafts, and not
+on the hard-wrapped prose that preceded this revision). Two earlier
 promotional-text drafts were measured, found to be 184 and 181 characters
 (over the 170 limit), and rewritten until the 166-character version above
-passed.
+passed. No string in this revision needed rewriting to fit its limit — the
+flattening (removing hard line-wraps) only ever *reduces* character count,
+since it deletes the newline characters the wrapped versions contained.
