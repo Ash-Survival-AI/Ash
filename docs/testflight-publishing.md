@@ -183,10 +183,56 @@ build → Distribute App → App Store Connect → Upload. Walks through
 Export Compliance ("Does your app use encryption?" → No, only standard
 Apple APIs for HTTPS).
 
-**`xcrun altool`**: needs an App Store Connect API key or
-app-specific password. Not worth the setup unless you're scripting.
+**`xcrun altool`** (verified 2026-09-29 for build 11): the only
+scriptable path, and the only one that gives you a Delivery UUID to check
+afterwards. Needs an App Store Connect API key — a `.p8` named
+`AuthKey_<KeyID>.p8` in `~/.appstoreconnect/private_keys/`, plus the Key ID and
+the team's Issuer ID (a UUID) from App Store Connect → Users and Access →
+Integrations. Do not infer the Key ID from the `.p8` filename; read it off that
+page.
 
-### K. Wait for processing
+```bash
+xcrun altool --validate-app --type ios -f build/ios/ipa/ash.ipa \
+  --apiKey <KeyID> --apiIssuer <IssuerUUID>
+xcrun altool --upload-app --type ios -f build/ios/ipa/ash.ipa \
+  --apiKey <KeyID> --apiIssuer <IssuerUUID>
+```
+
+`--apiKey` takes the bare Key ID, never a path. **Record the Delivery UUID it
+prints** — it is the only handle on the outcome.
+
+### K. Confirm Apple accepted it — don't wait for the email
+
+`UPLOAD SUCCEEDED with no errors` means only that the bytes transferred.
+Acceptance is decided server-side afterwards. Build 9 printed exactly that line
+and was then rejected for ITMS-90208; `--validate-app` had also passed it.
+
+Query the delivery instead of refreshing the page or waiting for mail:
+
+```
+GET https://api.appstoreconnect.apple.com/v1/buildUploads/<DeliveryUUID>
+```
+
+with a bearer ES256 JWT (`iss` = Issuer ID, `aud` = `appstoreconnect-v1`, `kid`
+= Key ID, signed with the `.p8`). The response's `attributes.state` is an object
+holding both the verdict and the messages:
+
+```json
+{"state": "FAILED", "errors": [{"code": "90208", "description": "..."}], "warnings": []}
+```
+
+`PROCESSING` → poll; `COMPLETE` with an empty `errors` array → accepted. This
+endpoint is absent from Apple's public API reference; it appears in altool's own
+logs under `~/Library/Logs/ContentDelivery/com.apple.itunes.altool/`, which also
+record each past delivery's UUID and outcome.
+
+Then cross-check that the build registered:
+
+```
+GET https://api.appstoreconnect.apple.com/v1/builds?filter[app]=6770304933
+```
+
+A build that fails processing never appears here at all.
 
 Apple processes the build in 5-30 min. Email arrives when ready.
 While waiting:
@@ -267,7 +313,36 @@ These are noted in case they recur on future builds.
    stripped this from `ios/Runner/Runner.entitlements`. Don't add
    it back if you ever edit that file — it's debug-only.
 
-6. **App name "Ash" was taken on the App Store.** Solved by using
+6. **Generated Swift package stuck at iOS 13.0.** Symptom: an
+   otherwise unchanged project suddenly fails to archive with
+   *"The package product 'background-downloader' requires minimum
+   platform version 14.0 for the iOS platform, but this target
+   supports 13.0"*. Flutter writes
+   `FlutterGeneratedPluginSwiftPackage/Package.swift` with a hardcoded
+   `.iOS("13.0")` (`flutter_tools/lib/src/darwin/darwin.dart`,
+   `deploymentTarget()`) and raises it to the project's
+   `IPHONEOS_DEPLOYMENT_TARGET` only when it can read the Xcode build
+   settings first (`lib/src/ios/mac.dart` — `buildSettingsForBuildInfo`
+   falls back to an empty map and the patch is then skipped). A full
+   disk is one way to make that read fail. Xcode parses the package
+   graph before any build phase *or scheme pre-action* runs, so nothing
+   inside the build can repair it — a pre-action does execute first and
+   still does not help, because the graph is already loaded. Fixed for
+   good in `pubspec.yaml`:
+
+   ```yaml
+   flutter:
+     config:
+       enable-swift-package-manager: false
+   ```
+
+   All plugins then resolve through CocoaPods, which honours the
+   Podfile's `platform :ios, '16.0'`, and the generated manifest is
+   emitted with an empty dependency list so its 13.0 can no longer
+   conflict with anything. Five of our plugins never supported Swift
+   Package Manager anyway.
+
+7. **App name "Ash" was taken on the App Store.** Solved by using
    `Ash: Survival AI` as the App Store listing name; the on-device
    home-screen icon stays as just "Ash" (`CFBundleDisplayName` in
    `ios/Runner/Info.plist`). Apple allows them to differ.

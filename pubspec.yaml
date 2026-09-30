@@ -43,6 +43,17 @@ dev_dependencies:
   objectbox_generator: any
 
 flutter:
+  # Build iOS plugins through CocoaPods only. Flutter generates its Swift
+  # package manifest with a hardcoded minimum of iOS 13.0 and then raises it to
+  # the project's IPHONEOS_DEPLOYMENT_TARGET only if it can read the Xcode build
+  # settings; when that read fails the manifest stays at 13.0 and Xcode aborts
+  # package resolution, because background_downloader requires 14.0. Xcode parses
+  # the package graph before any build phase or scheme pre-action runs, so there
+  # is no in-build hook that can repair it. CocoaPods honours the Podfile's
+  # `platform :ios, '16.0'`, so this removes the failure mode outright. Five of
+  # our plugins have no Swift Package Manager support anyway.
+  config:
+    enable-swift-package-manager: false
   uses-material-design: true
   assets:
     - assets/models/
