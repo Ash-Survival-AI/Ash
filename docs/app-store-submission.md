@@ -5,7 +5,18 @@ been length-checked against Apple's limits with `wc -c` (Step 2) — do not
 retype these strings by hand into ASC; copy them directly to avoid
 reintroducing a length or formatting error.
 
-Version under submission: **1.5.0 (build 9)**, minimum iOS 16.
+Version under submission: **1.5.0 (build 12)**, minimum iOS 16, **iPhone only**.
+
+> **Device family: iPhone only (`TARGETED_DEVICE_FAMILY = 1`).** The
+> `flutter create` default was `"1,2"` (iPhone + iPad), which makes App Store
+> Connect block submission with "You must upload a screenshot for 13-inch iPad
+> displays." Ash's layout has never been tested at iPad size, so 1.5.0 ships
+> iPhone-only and the iPad screenshot slot disappears. iPad users can still
+> install it and run it in iPhone compatibility mode. To add native iPad
+> support later, set the three `TARGETED_DEVICE_FAMILY` entries in
+> `ios/Runner.xcodeproj/project.pbxproj` back to `"1,2"`, verify the layout on
+> the `iPad Pro 13-inch (M5)` simulator, and capture 13-inch screenshots at
+> 2064 x 2752 per `docs/app-store-screenshots.md`.
 
 > **Correction (this revision): new App Store Connect record, new team.**
 > An earlier draft of this document assumed bundle ID `com.yunxiang.ash`,
