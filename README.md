@@ -278,13 +278,20 @@ loop and can't keep up with TTS streaming.
 flutter build ipa --release \
     --export-method=app-store \
     --dart-define=HUGGINGFACE_TOKEN=$HF_TOKEN
-./ios/fix_framework_plists.sh   # patches MinimumOSVersion in bundled frameworks
-                                # — required or App Store Connect rejects with error 90208
+./ios/fix_framework_min_os.sh --check build/ios/ipa/ash.ipa   # preflight for error 90208
 ```
 
-The fixed IPA lands at `build/ios/ipa-fixed/ash.ipa`. Upload via Transporter
-or `xcrun altool`. See [`docs/testflight-publishing.md`](docs/testflight-publishing.md)
-for the full publishing walkthrough.
+The IPA lands at `build/ios/ipa/ash.ipa`. Upload via Transporter or
+`xcrun altool`.
+
+The `Fix Framework MinimumOSVersion` build phase runs as part of the build and
+raises each bundled framework's declared minimum iOS version to what its binary
+actually requires — Flutter's native-assets pipeline hardcodes 13.0, while the
+prebuilt LiteRT/Gemma dylibs need 14.0-16.0, which App Store Connect rejects
+with error 90208. The `--check` above just confirms it worked; `altool
+--validate-app` does not catch this. See
+[`docs/testflight-publishing.md`](docs/testflight-publishing.md) for the full
+publishing walkthrough.
 
 ---
 
@@ -341,7 +348,7 @@ ios/
 │   ├── Info.plist                         # usage descriptions
 │   └── AppDelegate.swift
 ├── Podfile
-└── fix_framework_plists.sh                # MinimumOSVersion fix for AppStore 90208
+└── fix_framework_min_os.sh                # MinimumOSVersion preflight/fix (AppStore 90208)
 
 docs/
 └── testflight-publishing.md               # TestFlight publishing runbook

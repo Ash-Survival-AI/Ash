@@ -122,53 +122,44 @@ Output: `build/ios/ipa/ash.ipa` (~140 MB), `build/ios/archive/Runner.xcarchive`,
 `build/ios/ipa/ExportOptions.plist`. Takes ~10 minutes total
 (archive ~50 s, IPA export ~9 min — most of that is dSYM packaging).
 
-### H. Verify framework `MinimumOSVersion` mismatches
+### H. Preflight: framework `MinimumOSVersion`
 
-`flutter_gemma` ships prebuilt frameworks (from MediaPipe / TensorFlow)
-whose `Info.plist` `MinimumOSVersion` is 13.0 but whose binaries
-declare `LC_BUILD_VERSION minos` of 14.0 or 16.0. App Store Connect
-rejects this with error 90208: *"does not support the minimum OS
-Version specified in the Info.plist"*. Check before uploading:
+Flutter's native-assets pipeline writes a hardcoded `MinimumOSVersion`
+of 13.0 into every framework `Info.plist` it generates
+(`flutter_tools/.../native_assets/ios/native_assets.dart`:
+`const targetIOSVersion = 13`). The prebuilt dylibs that arrive via
+`flutter_gemma` / LiteRT were compiled against a higher
+`LC_BUILD_VERSION minos` — currently 16.0 (`StreamProxy`,
+`GemmaModelConstraintProvider`) and 14.0 (`LiteRtMetalAccelerator`) —
+so their wrappers under-declare what the binary needs and App Store
+Connect rejects the upload with error 90208: *"does not support the
+minimum OS Version specified in the Info.plist"*.
+
+**This is now fixed automatically during the build.** The `Fix
+Framework MinimumOSVersion` build phase (last phase of the `Runner`
+target) raises each framework's declared minimum to its binary's real
+`minos` and re-signs that framework; Xcode then signs `Runner.app`
+normally, so entitlements and the `CodeResources` seal stay intact.
+Nothing to run by hand, and it covers any new native-asset framework
+a future dependency adds.
+
+Verify before every upload anyway — it takes seconds and `altool
+--validate-app` does *not* catch this class of error:
 
 ```bash
-APP=build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
-for fw in LiteRtMetalAccelerator StreamProxy GemmaModelConstraintProvider; do
-  PLIST="$APP/Frameworks/$fw.framework/Info.plist"
-  BIN="$APP/Frameworks/$fw.framework/$fw"
-  P=$(plutil -extract MinimumOSVersion raw "$PLIST" 2>/dev/null)
-  B=$(otool -l "$BIN" 2>/dev/null | grep -A5 LC_BUILD_VERSION | grep minos | head -1 | awk '{print $2}')
-  echo "$fw: plist=$P binary=$B $([ "$P" = "$B" ] && echo OK || echo MISMATCH)"
-done
+./ios/fix_framework_min_os.sh --check build/ios/ipa/ash.ipa
 ```
 
-If everything reports OK (the upstream might fix this), skip step I.
-Otherwise:
+Expect `PASS: every framework's MinimumOSVersion covers its binary.`
+The same script accepts a `.app` or `.xcarchive` path.
 
-### I. Patch + re-sign + re-export
-
-```bash
-TEAM_ID=V9Q67SYWWQ \
-SIGNING_IDENTITY="Apple Distribution: Yao Xiao (V9Q67SYWWQ)" \
-./ios/fix_framework_plists.sh
-```
-
-(This was originally documented as `TEAM_ID=DJD849Y8Q6` /
-`SIGNING_IDENTITY="Apple Distribution: Yunxiang Yan (DJD849Y8Q6)"` for
-the other developer's setup — that still works for their team via the
-same env-var overrides.)
-
-The script:
-
-1. Rewrites each framework's `MinimumOSVersion` to match its binary's
-   `LC_BUILD_VERSION minos`.
-2. Re-signs each patched framework with your Apple Distribution identity.
-3. Re-signs `Runner.app` (with `--generate-entitlement-der` —
-   required for any re-sign after the framework rewrite).
-4. Re-exports the IPA via `xcodebuild -exportArchive` using the
-   `ExportOptions.plist` flutter already wrote.
-
-Output: `build/ios/ipa-fixed/ash.ipa`. **This is the file you upload**,
-NOT the original `build/ios/ipa/ash.ipa`.
+If it ever reports `FAIL`, the build phase did not run (check the
+Xcode build log for the phase name) — do not hand-patch and re-sign
+the exported IPA. Re-signing `Runner.app` outside Xcode with
+`codesign --force` and no `--entitlements` silently drops every
+entitlement, including `com.apple.developer.kernel.extended-virtual-addressing`
+and `increased-memory-limit` that on-device Gemma needs. That is why
+the old `ios/fix_framework_plists.sh` was removed.
 
 ### J. Upload
 
@@ -177,7 +168,7 @@ Three methods, simplest first:
 **Transporter** (recommended):
 
 1. Open Transporter (Mac App Store, free).
-2. Drag `build/ios/ipa-fixed/ash.ipa` into the window.
+2. Drag `build/ios/ipa/ash.ipa` into the window.
 3. Click Deliver.
 
 If you see *"Could not create a temporary .itmsp package … No
@@ -261,14 +252,13 @@ These are noted in case they recur on future builds.
 3. **Framework Info.plist / binary `minos` mismatch.** Symptom:
    `xcrun altool` or Transporter upload succeeds but Apple's
    post-upload validation rejects with error 90208 listing the
-   four `LiteRt*` / `StreamProxy` / `GemmaModelConstraintProvider`
-   frameworks. Fix: step I (framework fix script). Recheck with
-   step H before each upload — upstream may patch this in a future
-   `flutter_gemma` release.
+   `LiteRtMetalAccelerator` / `StreamProxy` /
+   `GemmaModelConstraintProvider` frameworks. Fixed automatically by
+   the `Fix Framework MinimumOSVersion` build phase; verify with
+   step H before each upload.
 
-4. **Codesign password-prompt spam.** Symptom: building or running
-   the fix script triggers 20+ password prompts for the Apple
-   Distribution key. Fix: one-time-setup step 6 (keychain ACL),
+4. **Codesign password-prompt spam.** Symptom: building triggers
+   20+ password prompts for the Apple Distribution key. Fix: one-time-setup step 6 (keychain ACL),
    or click "Always Allow" on the first prompt.
 
 5. **"Increased Debugging Memory Limit" entitlement rejected.**
@@ -294,12 +284,11 @@ After all one-time setup is in place:
 # 2. Build
 flutter build ipa --release --export-method=app-store
 
-# 3. Patch frameworks (use your team's env vars)
-TEAM_ID=V9Q67SYWWQ \
-SIGNING_IDENTITY="Apple Distribution: Yao Xiao (V9Q67SYWWQ)" \
-./ios/fix_framework_plists.sh
+# 3. Preflight (framework MinimumOSVersion is fixed during the build;
+#    this just confirms it)
+./ios/fix_framework_min_os.sh --check build/ios/ipa/ash.ipa
 
-# 4. Upload — drag build/ios/ipa-fixed/ash.ipa into Transporter
+# 4. Upload — drag build/ios/ipa/ash.ipa into Transporter
 
 # 5. Wait for "Build processed" email, then add to a TestFlight
 #    internal test group via App Store Connect.
